@@ -36,4 +36,23 @@ with our own NO-AI-generated-accents principle.
 
 ---
 
+## [T3 Code](https://github.com/pingdotgg/t3code)
+
+**Open-source control plane for coding agents (Theo's t3.gg). One fast desktop/web/phone
+GUI driving Claude Code, Codex, Cursor, Pi, and any ACP agent. MIT.**
+Homepage: <https://t3.codes/>
+
+**Why it's here:** the benchmark for a *really good* agent GUI — it runs agents you're
+already signed in to (no token reselling), syncs threads across desktop/web/mobile, and
+treats performance as a feature ("a dropped frame is a bug"). Git worktrees, diffs, and
+PRs are built into the thread flow.
+
+**Steal / compare:**
+- Overall UX bar: speed, frame budget, and how little friction there is between
+  "agent ran" → "review diff" → "commit/push/PR".
+- Thread + worktree model vs. our session/workspace model.
+- Remote/phone flow — approving agent steps from a phone is a killer feature.
+
+---
+
 > More inspirations to be added later.
