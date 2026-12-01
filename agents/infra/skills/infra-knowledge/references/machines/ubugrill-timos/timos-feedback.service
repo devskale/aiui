@@ -1,0 +1,13 @@
+[Unit]
+Description=TIMOS timo3 Feedback-Server (Review-Kommentare, :4324)
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/code/www/baumschneider
+ExecStart=/usr/bin/node scripts/feedback-server.mjs
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

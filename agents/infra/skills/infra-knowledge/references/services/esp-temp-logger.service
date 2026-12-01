@@ -1,0 +1,13 @@
+[Unit]
+Description=ESP32-C3 Tasmota temperature logger
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/home/hans/esp32/temp_logger.sh
+Restart=always
+RestartSec=10
+User=hans
+
+[Install]
+WantedBy=multi-user.target

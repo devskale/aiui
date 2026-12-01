@@ -1,0 +1,23 @@
+[Unit]
+Description=x11vnc - mirror local KDE Plasma :0 over Tailscale only
+After=graphical.target tailscaled.service
+Wants=tailscaled.service
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+# DEPRECATED on this box: session is Plasma WAYLAND — x11vnc can only mirror X11/XWayland,
+# not the native desktop. Replaced by krdp.service (user unit, RDP :3389, Tailscale only).
+# If ever needed on an X11 session: -auth guess finds the per-login xauth file automatically.
+# KEIN festes Environment=XAUTHORITY=... — die Datei ist pro Login benannt
+# (/run/user/1000/xauth_<RAND>), ein fester Pfad existiert nie (Restart-Loop-Ursache).
+[Service]
+Type=simple
+User=hans
+Group=hans
+Environment=DISPLAY=:0
+ExecStart=/usr/bin/x11vnc -display :0 -auth guess -rfbauth /home/hans/.vnc/passwd -rfbport 5900 -listen 100.126.6.68 -no6 -shared -forever -gui none
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical.target

@@ -1,0 +1,13 @@
+[Unit]
+Description=Reverse SSH tunnel to amd1 for klark0 webapp (:3001)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=pi
+ExecStart=/usr/bin/autossh -M 0 -N -o "ServerAliveInterval 30" -o "ServerAliveCountMax 3" -o "StrictHostKeyChecking=no" -o "ExitOnForwardFailure=yes" -i /home/pi/.ssh/amd1_tunnel -R 127.0.0.1:23001:localhost:3001 ubuntu@amd1.mooo.com
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,8 @@
+[Unit]
+Description=DDNS: mc.tommmi.com -> Home-IP (Cloudflare, minecraft/pi5)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/home/pi/configs/scripts/mc-ddns.sh

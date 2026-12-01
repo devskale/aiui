@@ -1,0 +1,14 @@
+[Unit]
+Description=tempstation: Meross MTS200 <-> ESP32-C3 temp sync + web UI
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=/home/hans/code/embeddeds
+ExecStart=/home/hans/.venvs/meross/bin/python3 -m tempstation.sync
+Restart=always
+RestartSec=15
+User=hans
+
+[Install]
+WantedBy=multi-user.target

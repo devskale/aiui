@@ -1,0 +1,6 @@
+[Unit]
+Description=Generate /var/lib/health/health.json
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/health-gen.sh

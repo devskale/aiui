@@ -1,0 +1,17 @@
+[Unit]
+Description=Reverse SSH tunnel (grillubu -> amd), CGNAT-safe remote access
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=hans
+Group=hans
+Environment=AUTOSSH_GATETIME=0
+# -M 0: rely on ServerAlive* instead of autossh monitor port
+# ExitOnForwardFailure: exit (so systemd restarts) if the reverse port can't bind
+ExecStart=/usr/bin/autossh -M 0 -NT -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -o StrictHostKeyChecking=accept-new -R 127.0.0.1:22001:localhost:22 -R 127.0.0.1:22080:localhost:80 -i /home/hans/.ssh/rtunnel_amd rtunnel@amd.skale.dev
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

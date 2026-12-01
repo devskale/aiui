@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>raspi</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      background: #fafafa;
+      color: #000;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+    .wrap { max-width: 360px; width: 100%; }
+    h1 {
+      font-size: 14px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 48px;
+    }
+    .row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid #e4e4e7;
+      font-size: 14px;
+    }
+    .row:last-child { border-bottom: none; }
+    .label { color: #52525b; }
+    .value {
+      font-family: 'SF Mono', 'Menlo', 'Consolas', monospace;
+      font-size: 13px;
+    }
+    .value.loading { color: #a1a1aa; }
+    .monitor-section {
+      margin-top: 32px;
+      padding-top: 24px;
+      border-top: 1px solid #d4d4d8;
+    }
+    .monitor-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .monitor-status {
+      font-size: 13px;
+      font-family: 'SF Mono', 'Menlo', 'Consolas', monospace;
+    }
+    .monitor-status.on { color: #16a34a; }
+    .monitor-status.off { color: #a1a1aa; }
+    .btn {
+      padding: 6px 16px;
+      border: 1px solid #d4d4d8;
+      background: #fff;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    .btn:hover { opacity: 0.6; }
+    .btn:disabled { opacity: 0.3; cursor: default; }
+    .btn-group { display: flex; gap: 6px; }
+    .error { font-size: 11px; color: #dc2626; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>raspi</h1>
+    <div class="row"><span class="label">hostname</span><span class="value loading" id="hostname">—</span></div>
+    <div class="row"><span class="label">uptime</span><span class="value loading" id="uptime">—</span></div>
+    <div class="row"><span class="label">load</span><span class="value loading" id="load">—</span></div>
+    <div class="row"><span class="label">cpu temp</span><span class="value loading" id="temp">—</span></div>
+    <div class="row"><span class="label">memory</span><span class="value loading" id="memory">—</span></div>
+    <div class="row"><span class="label">disk</span><span class="value loading" id="disk">—</span></div>
+    <div class="monitor-section">
+      <div class="monitor-row">
+        <div>
+          <span class="label">signal</span>&nbsp;
+          <span class="monitor-status" id="monitor-status">…</span>
+        </div>
+        <div class="btn-group">
+          <button class="btn" id="btn-on" onclick="setMonitor('on')">signalon</button>
+          <button class="btn" id="btn-off" onclick="setMonitor('off')">signaloff</button>
+        </div>
+      </div>
+    </div>
+    <div class="error" id="error"></div>
+  </div>
+  <script>
+    function fmt(s) {
+      const d=Math.floor(s/86400),h=Math.floor((s%86400)/3600),m=Math.floor((s%3600)/60);
+      if(d>0)return d+'d '+h+'h '+m+'m';
+      if(h>0)return h+'h '+m+'m';
+      return m+'m';
+    }
+    function $(id){return document.getElementById(id)}
+    async function refresh(){
+      try{
+        const s=await(await fetch('/raspi/api/stats')).json();
+        $('hostname').textContent=s.hostname;$('hostname').classList.remove('loading');
+        $('uptime').textContent=fmt(s.uptime);$('uptime').classList.remove('loading');
+        $('load').textContent=s.load.join('  ');$('load').classList.remove('loading');
+        $('temp').textContent=s.temp+'°C';$('temp').classList.remove('loading');
+        $('memory').textContent=s.mem_used+' / '+s.mem_total+' MB';$('memory').classList.remove('loading');
+        $('disk').textContent=s.disk_used+' / '+s.disk_total+'  ('+s.disk_pct+')';$('disk').classList.remove('loading');
+        const ms=$('monitor-status');
+        ms.className='monitor-status '+(s.monitor_on===true?'on':s.monitor_on===false?'off':'unknown');
+        ms.textContent=s.monitor_on===true?'on':s.monitor_on===false?'off':'unknown';
+        $('error').textContent='';
+      }catch(e){$('error').textContent='fetch failed'}
+    }
+    async function setMonitor(state){
+      $('btn-on').disabled=true;$('btn-off').disabled=true;
+      $('monitor-status').textContent='…';$('error').textContent='';
+      try{
+        await fetch('/raspi/api/monitor/'+state,{method:'POST'});
+        await new Promise(r=>setTimeout(r,2500));
+      }catch(e){$('error').textContent='command failed'}
+      $('btn-on').disabled=false;$('btn-off').disabled=false;
+      refresh();
+    }
+    refresh();setInterval(refresh,10000);
+  </script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+[Unit]
+Description=KRDP - expose Plasma Wayland session over RDP (Tailscale only)
+PartOf=graphical-session.target
+After=graphical-session.target
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+Type=simple
+EnvironmentFile=%h/.config/krdp/env
+ExecStart=/usr/bin/krdpserver --plasma --address 100.126.6.68 --port 3389 --quality 80 \
+  --certificate %h/.local/state/krdp/krdp.crt \
+  --certificate-key %h/.local/state/krdp/krdp.key \
+  --username hans --password ${KRDP_PASSWORD}
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target

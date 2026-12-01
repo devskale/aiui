@@ -1,0 +1,12 @@
+[Unit]
+Description=rayfish TUN watchdog — mesh data-path check + auto-heal (ubugrill)
+Documentation=file:///home/hans/configs/docs/rayfish-mesh.md
+# Siehe scripts/ray-watchdog-ubugrill.sh — heilt gewedgte Peer-Sessions
+# (Falle 3, Trigger-Klasse B) per leave+join (heal-key).
+
+[Service]
+Type=oneshot
+User=hans
+ExecStart=/home/hans/configs/scripts/ray-watchdog-ubugrill.sh
+# Timeout: Heil-Zyklus dauert bis ~3 min (60s heal-key + 48s approval + 35s verify)
+TimeoutStartSec=360

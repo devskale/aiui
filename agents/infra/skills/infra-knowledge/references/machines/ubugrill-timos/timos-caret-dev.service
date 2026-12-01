@@ -1,0 +1,15 @@
+[Unit]
+Description=TIMOS timo3 CaretCMS Dev-Server (astro dev, Inline-Editing)
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/code/www/baumschneider
+Environment=CARET_EDIT_PASSWORD=timos
+Environment=CARET_SESSION_SECRET=timos-dev-secret-change-me
+ExecStart=/home/hans/.local/bin/pnpm exec astro dev --host 127.0.0.1 --port 4321 --allowed-hosts grill.skale.dev
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,13 @@
+[Unit]
+Description=Fleet health generator v2.1 (amp + amd1 + amd2 + ubugrill + pi5 + lubu + dgx/ray-mesh + Routen → /var/lib/fleet/fleet.json)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# als ubuntu: braucht ~/.ssh/id_ed25519 für amd (Listener-Checks) + ubugrill (Metriken)
+User=ubuntu
+Group=ubuntu
+ExecStart=/usr/local/bin/fleet-gen.sh
+# Timer alle 60s; SSH-Probes mit ConnectTimeout 6 — bei Hänger greift TimeoutStartSec
+TimeoutStartSec=45

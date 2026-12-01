@@ -1,0 +1,11 @@
+[Unit]
+Description=HDMI Wake (keep display alive)
+After=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/home/pi/.local/bin/hdmi-wake
+Restart=on-failure
+
+[Install]
+WantedBy=graphical-session.target

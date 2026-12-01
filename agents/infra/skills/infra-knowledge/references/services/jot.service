@@ -1,0 +1,17 @@
+[Unit]
+Description=Jot Collaborative Editor
+After=network.target
+
+[Service]
+Type=simple
+User=woodmastr
+Group=woodmastr
+WorkingDirectory=/var/lib/jot
+Environment=PORT=3210
+Environment=DATA_DIR=/var/lib/jot/data
+ExecStart=/home/woodmastr/.nvm/versions/node/v24.13.0/bin/node /home/woodmastr/.nvm/versions/node/v24.13.0/lib/node_modules/@mariozechner/jot/dist/server.js
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

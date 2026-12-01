@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fleet Dashboard · skale</title>
+<style>
+  :root{
+    --bg:#0d1117;--card:#161b22;--border:#30363d;--text:#e6edf3;--dim:#8b949e;
+    --ok:#3fb950;--warn:#d29922;--down:#f85149;--accent:#58a6ff;
+    --site-oci:#58a6ff;--site-home:#d2a8ff;--site-grill:#ffa657;--site-tail:#7ee787;--site-ray:#f778ba;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,"Segoe UI",Roboto,sans-serif;padding:20px 24px}
+  header{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+  h1{font-size:20px;font-weight:600}
+  .meta{color:var(--dim);font-size:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .tabs{display:flex;gap:6px;margin:0 0 16px}
+  .tab{padding:6px 18px;border-radius:8px 8px 0 0;border:1px solid var(--border);border-bottom:none;
+       background:transparent;color:var(--dim);cursor:pointer;font:inherit;font-weight:600}
+  .tab.active{background:var(--card);color:var(--text)}
+  .tab:hover{color:var(--text)}
+  .badge{padding:2px 10px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap}
+  .badge.ok{background:rgba(63,185,80,.15);color:var(--ok)}
+  .badge.warn{background:rgba(210,153,34,.15);color:var(--warn)}
+  .badge.down{background:rgba(248,81,73,.15);color:var(--down)}
+  .badge.info{background:rgba(88,166,255,.12);color:var(--accent)}
+
+  /* ── View: Maschinen ── */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px;position:relative}
+  .card.down{border-color:var(--down)}
+  .card-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;gap:8px}
+  .host{font-size:16px;font-weight:600}
+  .host small{color:var(--dim);font-weight:400;margin-left:6px;font-size:12px}
+  .site{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;display:inline-block;margin-bottom:4px}
+  .site.oci{color:var(--site-oci)} .site.home{color:var(--site-home)}
+  .site.grill{color:var(--site-grill)} .site.tail{color:var(--site-tail)}
+  .site.ray{color:var(--site-ray)}
+  .role{color:var(--dim);font-size:12px;margin-bottom:10px}
+  .rows{display:flex;flex-direction:column;gap:5px;font-size:13px}
+  .row{display:flex;justify-content:space-between}
+  .row .k{color:var(--dim)}
+  .row .v{font-variant-numeric:tabular-nums}
+  .v.warn{color:var(--warn)} .v.bad{color:var(--down)}
+  .downsince{margin-top:10px;padding:8px 12px;border-radius:6px;background:rgba(248,81,73,.1);
+    border:1px solid rgba(248,81,73,.4);color:var(--down);font-size:13px;font-weight:600}
+  .svcs{margin-top:10px;display:flex;flex-wrap:wrap;gap:4px}
+  .svc{font-size:11px;padding:1px 8px;border-radius:99px;background:#21262d;color:var(--dim);border:1px solid var(--border)}
+  .svc.bad{background:rgba(248,81,73,.1);color:var(--down);border-color:rgba(248,81,73,.4)}
+  .routechips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .rchip{font-size:11px;padding:3px 10px;border-radius:6px;border:1px solid var(--border);background:#21262d}
+  .rchip b{font-variant-numeric:tabular-nums}
+  .rchip.ok b{color:var(--ok)} .rchip.bad b{color:var(--down)}
+  .hint{margin-top:10px;color:var(--dim);font-size:11px}
+  .hint code{background:#21262d;padding:1px 6px;border-radius:4px;font-size:10px}
+
+  /* ── View: Topologie ── */
+  .topo{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:8px;overflow-x:auto}
+  svg{display:block;width:100%;height:auto;min-width:1000px}
+  .gbox{fill:#161b22;stroke:#30363d;stroke-width:1.5;rx:12}
+  .gtitle{font-size:13px;font-weight:700;fill:var(--text)}
+  .gsub{font-size:10.5px;fill:var(--dim)}
+  .machine rect{fill:#1c2129;stroke:#3d444d;stroke-width:1.2;rx:8}
+  .machine .mname{font-size:13.5px;font-weight:700;fill:var(--text)}
+  .machine .msub{font-size:10.5px;fill:var(--dim)}
+  .machine .mip{font-size:10px;fill:#6e7681;font-family:ui-monospace,monospace}
+  .chip rect{fill:#1c2129;stroke:#3d444d;stroke-width:1.2;rx:8}
+  .chip .cname{font-size:12px;font-weight:700;fill:var(--text)}
+  .chip .csub{font-size:10px;fill:var(--dim)}
+  .route{fill:none;stroke:#6e7681;stroke-width:1.6}
+  .route.live-ok{stroke:var(--ok)}
+  .route.live-bad{stroke:var(--down);stroke-dasharray:5 4}
+  .route.static{stroke:#4d535c;stroke-dasharray:3 5;stroke-width:1.3}
+  .rlabel{font-size:10px;fill:#8b949e;font-family:ui-monospace,monospace}
+  .rlabel.hl-ok{fill:var(--ok)} .rlabel.hl-bad{fill:var(--down);font-weight:700}
+  .dot{stroke:#0d1117;stroke-width:1.5}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;color:var(--dim);font-size:12px;align-items:center}
+  .ldot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+  .rtable{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .rt-item{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:12px}
+  .rt-item b{font-variant-numeric:tabular-nums}
+  .rt-item .lab{color:var(--dim)}
+  .rt-item.ok b{color:var(--ok)} .rt-item.bad b{color:var(--down);font-weight:700}
+
+  footer{margin-top:22px;color:var(--dim);font-size:12px;text-align:center}
+  footer a{color:var(--dim)}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <h1>⛵ Fleet Dashboard <small style="color:var(--dim);font-weight:400">skale</small></h1>
+  <div class="meta">
+    <span id="fleet-status"></span>
+    <span id="routes-status"></span>
+    <span id="updated">…</span>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab active" id="tab-m" onclick="showTab('m')">Maschinen</button>
+  <button class="tab" id="tab-t" onclick="showTab('t')">Topologie</button>
+  <button class="tab" id="tab-l" onclick="showTab('l')">Last (live)</button>
+</div>
+
+<!-- ══════════ VIEW 1: MASCHINEN ══════════ -->
+<div id="view-m">
+  <div class="grid" id="grid"></div>
+</div>
+
+<!-- ══════════ VIEW 2: TOPOLOGIE ══════════ -->
+<div id="view-t" class="hidden">
+  <div class="topo">
+  <svg viewBox="0 0 1300 990" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,'Segoe UI',Roboto,sans-serif">
+
+    <!-- ═══ DNS / Domain-Ebene ═══ -->
+    <g class="chip" transform="translate(40,12)">
+      <rect width="310" height="76" style="stroke:#58a6ff55"/>
+      <text class="cname" x="14" y="24">☁ Cloudflare · rokkasa.com</text>
+      <text class="csub" x="14" y="42">proxied · Worker rokkasa2pind → pind:2284 → pi5</text>
+      <text class="csub" x="14" y="58">weitere Zonen: skale.io (Vercel) · tommmi/llaurens → amd2</text>
+    </g>
+    <g class="chip" transform="translate(370,12)">
+      <rect width="270" height="76"/>
+      <text class="cname" x="14" y="24">🗂 all-inkl · skale.dev</text>
+      <text class="csub" x="14" y="42">*.skale.dev A-Records → OCI (:22 ssh)</text>
+      <text class="csub" x="14" y="58">apex skale.dev → amd2</text>
+    </g>
+    <g class="chip" transform="translate(660,12)">
+      <rect width="300" height="76"/>
+      <text class="cname" x="14" y="24">🐷 Porkbun · kontext.one · klark.one</text>
+      <text class="csub" x="14" y="42">kontext.one (+ dev/get) → amp · klark0</text>
+      <text class="csub" x="14" y="58">klark.one → amd1 → lubu → pi5:3001</text>
+    </g>
+    <g class="chip" transform="translate(980,12)">
+      <rect width="280" height="76"/>
+      <text class="cname" x="14" y="24">🦆 DDNS → Home-IP (Cron auf lubu)</text>
+      <text class="csub" x="14" y="42">pind.mooo.com (FreeDNS) · neusiedl.duckdns.org</text>
+      <text class="csub" x="14" y="58">Alt-Ports · Router :443 = Admin-UI</text>
+    </g>
+
+    <!-- ═══ OCI Gruppe ═══ -->
+    <g>
+      <rect class="gbox" x="40" y="150" width="460" height="330"/>
+      <text class="gtitle" x="60" y="176">Oracle Cloud (OCI) · öffentlich</text>
+      <text class="gsub" x="60" y="192">ARM + 2× AMD Micro · direkte IPv4</text>
+
+      <g class="machine" transform="translate(70,208)">
+        <rect width="190" height="92"/>
+        <text class="mname" x="12" y="24">amp (ampere-1)</text>
+        <text class="msub" x="12" y="42">A1.Flex 2/12GB · kontext.one</text>
+        <text class="msub" x="12" y="58">klark0 · Postgres · Redis</text>
+        <text class="mip" x="12" y="78">130.61.144.66 · amp.skale.dev</text>
+      </g>
+      <g class="machine" transform="translate(70,330)">
+        <rect width="190" height="106"/>
+        <text class="mname" x="12" y="24">amd1</text>
+        <text class="msub" x="12" y="42">E2.1.Micro · APIs · Robotni</text>
+        <text class="msub" x="12" y="58">Hub: Syncthing · lubu-Proxy</text>
+        <text class="msub" x="12" y="74">Tunnel-Ende :22001/:15432</text>
+        <text class="mip" x="12" y="94">138.2.179.13 · amd.skale.dev</text>
+      </g>
+      <g class="machine" transform="translate(290,330)">
+        <rect width="190" height="92"/>
+        <text class="mname" x="12" y="24">amd2</text>
+        <text class="msub" x="12" y="42">E2.1.Micro · WordPress</text>
+        <text class="msub" x="12" y="58">statische Seiten · Syncthing-Leaf</text>
+        <text class="mip" x="12" y="78">158.180.42.218 · amd2.skale.dev</text>
+      </g>
+    </g>
+
+    <!-- ═══ Home Gruppe ═══ -->
+    <g>
+      <rect class="gbox" x="800" y="150" width="460" height="330"/>
+      <text class="gtitle" x="820" y="176">Zuhause (Neusiedl) · Doppel-NAT</text>
+      <text class="gsub" x="820" y="192">Thomson-Router → Switch 10.0.0.99 → 192.168.0.0/24</text>
+
+      <g class="machine" transform="translate(860,204)">
+        <rect width="340" height="46"/>
+        <text class="mname" x="12" y="19" style="font-size:12px">Router (Thomson)</text>
+        <text class="msub" x="12" y="36">öffentliche IP · :443 = Admin-UI (Risiko!)</text>
+      </g>
+      <g class="machine" transform="translate(860,266)">
+        <rect width="340" height="42"/>
+        <text class="mname" x="12" y="18" style="font-size:12px">Switch / NAT</text>
+        <text class="msub" x="12" y="34">10.0.0.99 · Port-Weiterleitungen (2 Ebenen!)</text>
+      </g>
+      <g class="machine" transform="translate(830,332)">
+        <rect width="200" height="96"/>
+        <text class="mname" x="12" y="24">lubu (lubuntu)</text>
+        <text class="msub" x="12" y="42">192.168.0.112</text>
+        <text class="msub" x="12" y="58">DDNS-Hub · NAS · SearXNG</text>
+        <text class="msub" x="12" y="74">Desktop · ssh :2225</text>
+      </g>
+      <g class="machine" transform="translate(1060,332)">
+        <rect width="180" height="96"/>
+        <text class="mname" x="12" y="24">pi5-16g</text>
+        <text class="msub" x="12" y="42">192.168.0.144</text>
+        <text class="msub" x="12" y="58">Immich · DUFS · PG+pgv</text>
+        <text class="msub" x="12" y="74">Docker · ssh :2226</text>
+      </g>
+    </g>
+
+    <!-- ═══ Grillgasse Gruppe ═══ -->
+    <g>
+      <rect class="gbox" x="40" y="520" width="460" height="190"/>
+      <text class="gtitle" x="60" y="546">Grillgasse · Drei 4G — CGNAT</text>
+      <text class="gsub" x="60" y="562">kein inbound möglich (WAN = 10.16.184.40 privat)</text>
+
+      <g class="machine" transform="translate(60,576)">
+        <rect width="170" height="70"/>
+        <text class="mname" x="12" y="22" style="font-size:12px">Tenda 4G06</text>
+        <text class="msub" x="12" y="40">CGNAT · Drei AS12635</text>
+        <text class="msub" x="12" y="56">grill-LAN 192.168.0.x</text>
+      </g>
+      <g class="machine" transform="translate(260,576)">
+        <rect width="220" height="96"/>
+        <text class="mname" x="12" y="24">ubugrill</text>
+        <text class="msub" x="12" y="42">192.168.0.165 · hans</text>
+        <text class="msub" x="12" y="58">KDE Desktop+Server (grillgasse)</text>
+        <text class="msub" x="12" y="74">autossh raus → amd :22001</text>
+      </g>
+    </g>
+
+    <!-- ═══ Rayfish-Mesh Gruppe ═══ -->
+    <g>
+      <rect class="gbox" x="40" y="740" width="460" height="210" style="stroke:#f778ba55"/>
+      <text class="gtitle" x="60" y="766">Rayfish-Mesh · brave-bolt-seal (iroh P2P)</text>
+      <text class="gsub" x="60" y="782">dgx nur hier erreichbar · ray-DNS *.ray · MTU-Falle ≤1280B</text>
+
+      <g class="machine" transform="translate(60,796)">
+        <rect width="220" height="100"/>
+        <text class="mname" x="12" y="24">dgx (dgxp)</text>
+        <text class="msub" x="12" y="42">zgx02-0c06 · Koordinator</text>
+        <text class="msub" x="12" y="58">ray 0.5.0 · OOB: Markus</text>
+        <text class="mip" x="12" y="80">232:bc06:…:2e9b · dgxp.ray</text>
+      </g>
+      <g class="machine" transform="translate(300,796)">
+        <rect width="180" height="100"/>
+        <text class="mname" x="12" y="24">jmacair</text>
+        <text class="msub" x="12" y="42">member · ray 0.5.0</text>
+        <text class="msub" x="12" y="58">2f7:f48f:…:cf2c</text>
+        <text class="msub" x="12" y="78">↔ auch im Tailnet</text>
+      </g>
+    </g>
+
+    <!-- ═══ Tailnet Gruppe ═══ -->
+    <g>
+      <rect class="gbox" x="800" y="520" width="460" height="190"/>
+      <text class="gtitle" x="820" y="546">Tailscale-Tailnet (mac + pixel3)</text>
+      <text class="gsub" x="820" y="562">von OCI aus nicht erreichbar — nur Heimnetz/Tailnet</text>
+
+      <g class="machine" transform="translate(820,578)">
+        <rect width="200" height="72"/>
+        <text class="mname" x="12" y="24">jMacAir (symac)</text>
+        <text class="msub" x="12" y="42">airpm.local · pmsylents</text>
+        <text class="msub" x="12" y="58">Syncthing-Leaf · non-sense</text>
+      </g>
+      <g class="machine" transform="translate(1050,578)">
+        <rect width="190" height="72"/>
+        <text class="mname" x="12" y="24">Pixel 3 (pixel3)</text>
+        <text class="msub" x="12" y="42">Termux ssh :8022</text>
+        <text class="msub" x="12" y="58">pixel3.tailc6da3b.ts.net</text>
+      </g>
+      <path class="route static" d="M 1020 614 L 1050 614"/>
+    </g>
+
+    <!-- ═══ ROUTEN (Linien) ═══ -->
+    <!-- all-inkl → OCI (statisch) -->
+    <path id="p-dns" class="route static" d="M 460 88 C 460 118, 300 112, 272 150"/>
+    <text class="rlabel" x="300" y="118">*.skale.dev :22 → OCI</text>
+
+    <!-- skale_dev: all-inkl apex → amd2 -->
+    <path id="p-skale_dev" class="route" d="M 590 88 C 560 150, 430 190, 400 328"/>
+    <text id="l-skale_dev" class="rlabel" x="440" y="212">skale.dev → amd2</text>
+    <circle id="dot-skale_dev" class="dot" cx="432" cy="222" r="6"/>
+
+    <!-- kontext_one: Porkbun → amp -->
+    <path id="p-kontext_one" class="route" d="M 700 88 C 640 170, 300 140, 172 206"/>
+    <text id="l-kontext_one" class="rlabel" x="510" y="150">kontext.one → amp · dev/get</text>
+    <circle id="dot-kontext_one" class="dot" cx="420" cy="148" r="6"/>
+
+    <!-- klark_one: Porkbun → amd1 → lubu → pi5:3001 (Kette) -->
+    <path id="p-klark_one" class="route" d="M 800 88 C 800 235, 470 245, 264 328"/>
+    <text id="l-klark_one" class="rlabel" x="505" y="262">klark.one → amd1 → lubu → pi5:3001</text>
+    <circle id="dot-klark_one" class="dot" cx="512" cy="252" r="6"/>
+
+    <!-- lubu_chain: amd1 :443 → pind:8001 → lubu -->
+    <path id="p-lubu_chain" class="route" d="M 260 390 C 480 440, 640 470, 830 400"/>
+    <text id="l-lubu_chain" class="rlabel" x="480" y="452">lubu.skale.dev:443 → pind:8001</text>
+    <circle id="dot-lubu_chain" class="dot" cx="620" cy="438" r="6"/>
+
+    <!-- worker_pi5: Cloudflare → pi5 :2284 -->
+    <path id="p-worker_pi5" class="route" d="M 190 88 C 190 300, 900 190, 1140 330"/>
+    <text id="l-worker_pi5" class="rlabel" x="300" y="310">CF-Worker → pind:2284</text>
+    <circle id="dot-worker_pi5" class="dot" cx="540" cy="268" r="6"/>
+
+    <!-- DDNS → Router: 3 Parallelen (:2284 pi5-web, :2226 pi5-ssh, :8001 lubu) -->
+    <path id="p-pi5_direct" class="route" d="M 1050 88 C 1050 120, 930 150, 930 204"/>
+    <text class="rlabel" x="845" y="135">:2284 pi5-web</text>
+    <circle id="dot-pi5_direct" class="dot" cx="940" cy="152" r="6"/>
+
+    <path id="p-pi5_ssh" class="route" d="M 1120 88 C 1120 120, 1030 150, 1030 204"/>
+    <text class="rlabel" x="1040" y="120">:2226 pi5-ssh</text>
+    <circle id="dot-pi5_ssh" class="dot" cx="1032" cy="150" r="6"/>
+
+    <path id="p-lubu_direct" class="route" d="M 1190 88 C 1190 120, 1130 150, 1130 204"/>
+    <text class="rlabel" x="1145" y="135">:8001 lubu</text>
+    <circle id="dot-lubu_direct" class="dot" cx="1128" cy="150" r="6"/>
+
+    <!-- grill_tunnel: ubugrill → amd :22001 (reverse, outbound) -->
+    <path id="p-grill_tunnel" class="route" d="M 370 576 C 370 500, 200 480, 180 436"/>
+    <text id="l-grill_tunnel" class="rlabel" x="150" y="505">autossh → amd:22001</text>
+    <circle id="dot-grill_tunnel" class="dot" cx="262" cy="505" r="6"/>
+
+    <!-- postgres_tunnel: pi5 → amd :15432 -->
+    <path id="p-postgres_tunnel" class="route" d="M 1060 400 C 900 560, 600 560, 300 436"/>
+    <text id="l-postgres_tunnel" class="rlabel" x="600" y="560">autossh → amd:15432 (Postgres)</text>
+    <circle id="dot-postgres_tunnel" class="dot" cx="680" cy="537" r="6"/>
+
+    <!-- Syncthing (statisch) -->
+    <path class="route static" d="M 260 380 C 290 370, 285 370, 290 376"/>
+    <text class="rlabel" x="500" y="395">Syncthing: amd1 Hub ↔ lubu · jMacAir · amd2</text>
+    <path class="route static" d="M 270 383 L 290 383"/>
+
+    <!-- Router → Switch → lubu/pi5 (statisch intern) -->
+    <path class="route static" d="M 1030 250 L 1030 266"/>
+    <path class="route static" d="M 1030 308 C 1030 325, 1010 320, 980 332"/>
+    <path class="route static" d="M 1050 308 C 1070 325, 1100 320, 1120 332"/>
+
+    <!-- dgx_ssh: ubugrill → ray-mesh → dgx (TCP-Realität) -->
+    <path id="p-dgx_ssh" class="route" d="M 330 672 C 320 712, 190 730, 175 796"/>
+    <text id="l-dgx_ssh" class="rlabel" x="205" y="732">mesh → dgx (ssh)</text>
+    <circle id="dot-dgx_ssh" class="dot" cx="262" cy="720" r="6"/>
+
+    <!-- ray_mac: ubugrill ↔ jmacair (ray peer) -->
+    <path id="p-ray_mac" class="route" d="M 480 640 C 580 730, 470 745, 425 796"/>
+    <text id="l-ray_mac" class="rlabel" x="490" y="758">ray peer: jmacair</text>
+    <circle id="dot-ray_mac" class="dot" cx="512" cy="742" r="6"/>
+  </svg>
+  </div>
+  <div class="legend">
+    <span><span class="ldot" style="background:var(--ok)"></span>Route live OK</span>
+    <span><span class="ldot" style="background:var(--down)"></span>Route gestört</span>
+    <span><span class="ldot" style="background:#4d535c"></span>statisch / intern</span>
+    <span id="topo-note" style="margin-left:auto"></span>
+  </div>
+  <div class="rtable" id="rtable"></div>
+</div>
+
+<footer>amp.skale.dev/dashboard · Checks alle 60s auf amp · pixel: Tailnet-only · mac: Tailnet + ray-peer · dgx via ray-mesh (Kette über ubugrill) · <a href="/fleet.json">fleet.json</a> · <a href="/health">amp /health</a></footer>
+
+<!-- ══════════ VIEW 3: LAST LIVE (rca claudebot-bursts 2026-09-29) ══════════ -->
+<div id="view-l" class="hidden">
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(420px,1fr))">
+    <div class="card"><div class="card-head"><span class="host">Systemlast <small>1/5/15 min</small></span></div><canvas id="lc-load" style="width:100%;height:180px"></canvas></div>
+    <div class="card"><div class="card-head"><span class="host">CPU <small>us / sy / gunicorn / steal</small></span></div><canvas id="lc-cpu" style="width:100%;height:180px"></canvas></div>
+    <div class="card"><div class="card-head"><span class="host">Traffic &amp; DB <small>conns :8001 / db-queries / längste s</small></span></div><canvas id="lc-db" style="width:100%;height:180px"></canvas></div>
+  </div>
+  <div class="card" style="margin-top:14px"><div class="rows" id="lc-status">lade …</div></div>
+</div>
+
+<script>
+/* ─── Statische Maschinen-Definitionen ─── */
+const HOSTS=[
+  {key:'amp', site:'oci', name:'amp', sub:'ampere-1 · A1.Flex 2/12GB', ip:'130.61.144.66',
+   role:'kontext.one (+ dev/get) · klark0-App :3001 · Postgres · Redis · Fleet-Monitor', access:'ssh amp'},
+  {key:'amd1', site:'oci', name:'amd1', sub:'E2.1.Micro · 1GB', ip:'138.2.179.13',
+   role:'APIs · Robotni · DUFS · Syncthing-Hub · Tunnel-Hub (:22001 grill · :15432 pg) · klark.one- & lubu-Proxy', access:'ssh amd'},
+  {key:'amd2', site:'oci', name:'amd2', sub:'E2.1.Micro · 1GB', ip:'158.180.42.218',
+   role:'skale.dev apex · WordPress · statische Seiten (tommmi/llaurens) · Syncthing-Leaf', access:'ssh amd2'},
+  {key:'ubugrill', site:'grill', name:'ubugrill', sub:'Drei 4G · CGNAT · grillgasse', ip:'192.168.0.165',
+   role:'KDE Desktop + Server · reverse Tunnel via amd (einziger Pfad)', access:'ssh ubugrill (= amd → :22001)'},
+  {key:'pi5', site:'home', name:'pi5', sub:'Pi 5 · 16GB · NVMe 917GB', ip:'192.168.0.144',
+   role:'Immich · DUFS · Postgres+pgvector (→amd:15432) · Docker', access:'ssh pi5 (:2226) · rokkasa.com'},
+  {key:'lubu', site:'home', name:'lubu', sub:'Lubuntu · 4c · 3.5GB', ip:'192.168.0.112',
+   role:'DDNS-Hub (pind/neusiedl/pi5.skale.dev) · NAS · SearXNG · Desktop', access:'ssh lubu (:2225)'},
+  {key:'dgx', site:'ray', name:'dgx', sub:'zgx02-0c06 · Rayfish-Koordinator', ip:'dgxp.ray · 232:bc06:…:2e9b (mesh)',
+   role:'Rayfish-Mesh brave-bolt-seal · nur übers Mesh erreichbar (OOB: Markus)', access:'ssh ubugrill → ssh dgx'},
+];
+const DEVICES=[
+  {name:'pixel3', site:'tail', sub:'Pixel 3 · Termux :8022', ip:'192.168.0.116 / pixel3.tailc6da3b.ts.net',
+   role:'Smartphone — SSH via Tailnet oder Heim-LAN', access:'ssh pixel'},
+];
+const SITES={oci:'Oracle Cloud',home:'Zuhause (Neusiedl)',grill:'Grillgasse (4G/CGNAT)',tail:'Tailscale-Tailnet',ray:'Rayfish-Mesh (iroh)'};
+
+function badge(cls,txt){return `<span class="badge ${cls}">${txt}</span>`}
+function pct(v,warn,bad){const c=v>=bad?'bad':(v>=warn?'warn':'');return `<span class="v ${c}">${v}%</span>`}
+
+function card(h,fj){
+  const hs=fj.hosts[h.key];
+  const ok=hs.reachable && (!hs.data || hs.data.status!=='down');
+  let b,cls='';
+  if(!hs.reachable){b=badge('down','DOWN');cls='down'}
+  else if(hs.data?.status==='degraded'){b=badge('warn','DEGRADED')}
+  else if(hs.data){b=badge('ok','UP')}
+  else{b=badge('ok','ERREICHBAR')}
+  const d=hs.data;
+  const r=fj.routes||{};
+  const rc=(k,lbl)=>{const x=r[k];if(!x)return '';return `<span class="rchip ${x.ok?'ok':'bad'}">${lbl}: <b>${x.code}</b></span>`;};
+  let rows='';
+  if(d){
+    const up=d.uptime_days!=null?`${d.uptime_days}d ${d.uptime_hours}h`:'—';
+    rows=`<div class="rows">
+      <div class="row"><span class="k">Uptime</span><span class="v">${up}</span></div>
+      <div class="row"><span class="k">Load 1m</span><span class="v">${d.load_1m!=null?d.load_1m:'—'}</span></div>
+      <div class="row"><span class="k">RAM</span>${d.mem_used_pct!=null?pct(d.mem_used_pct,80,92):'—'}</div>
+      <div class="row"><span class="k">Disk /</span>${d.disk_used_pct!=null?pct(d.disk_used_pct,80,90):'—'}</div>
+    </div>`;
+    if(d.services){
+      rows+=`<div class="svcs">${Object.entries(d.services).map(([s,st])=>
+        `<span class="svc ${st==='active'?'':'bad'}">${s.replace('.service','')}:${st==='active'?'✓':'✗'}</span>`).join('')}</div>`;
+    }
+    if(h.key==='dgx')rows+=`<div class="routechips">${rc('heal_key','heal-key')}</div>`;
+  } else {
+    /* Route-Fallback: keine Metriken (SSH-Key nicht autorisiert) — Routen zeigen */
+    let chips='';
+    if(h.key==='pi5')chips=rc('pi5_direct',':2284 web')+rc('pi5_ssh',':2226 ssh')+rc('worker_pi5','CF-Worker');
+    if(h.key==='lubu')chips=rc('lubu_direct',':8001 direkt')+rc('lubu_chain','Kette via amd1');
+    if(h.key==='dgx')chips=rc('dgx_ssh','ssh via grill')+rc('ray_mesh','mesh')+rc('ray_mac','mac peer')+rc('heal_key','heal-key');
+    const hint=(h.key==='pi5'||h.key==='lubu')
+      ?`Keine Metriken — SSH-Key auf ${h.name} autorisieren:<br><code>ssh-copy-id -i ~/.ssh/id_ed25519.pub ${h.access.split(' ')[1]||h.name}</code>`
+      :`Keine Metriken via SSH — Zugang: <code>${h.access}</code>`;
+    rows=`<div class="routechips">${chips}</div>
+    <div class="hint">${hint}</div>`;
+  }
+  const ds=hs.down_since?`<div class="downsince">⚠ DOWN seit ${hs.down_since.replace('T',' ').slice(0,16)} UTC</div>`:'';
+  return `<div class="card ${cls}">
+    <div class="card-head"><div>
+      <span class="site ${h.site}">${SITES[h.site]}</span>
+      <div class="host">${h.name}<small>${h.sub}</small></div>
+    </div>${b}</div>
+    <div class="role">${h.role}<br><span style="color:#6e7681">${h.access} · ${h.ip}</span></div>
+    ${rows}${ds}
+  </div>`;
+}
+
+function deviceCard(d){
+  return `<div class="card">
+    <div class="card-head"><div>
+      <span class="site tail">${SITES.tail}</span>
+      <div class="host">${d.name}<small>${d.sub}</small></div>
+    </div>${badge('info','TAILNET')}</div>
+    <div class="role">${d.role}<br><span style="color:#6e7681">${d.access} · ${d.ip}</span></div>
+    <div class="hint">Von OCI nicht monitorierbar — nur im Heimnetz/Tailnet erreichbar.</div>
+  </div>`;
+}
+
+/* ─── Topologie-Update ─── */
+function updTopo(j){
+  const r=j.routes||{};
+  for(const [k,v] of Object.entries(r)){
+    const dot=document.getElementById('dot-'+k);
+    const p=document.getElementById('p-'+k);
+    const l=document.getElementById('l-'+k);
+    if(dot){dot.setAttribute('fill',v.ok?'var(--ok)':'var(--down)')}
+    if(p){p.setAttribute('class','route '+(v.ok?'live-ok':'live-bad'))}
+    if(l){l.setAttribute('class','rlabel '+(v.ok?'hl-ok':'hl-bad'))}
+  }
+  const badKeys=Object.keys(r).filter(k=>!r[k].ok);
+  document.getElementById('topo-note').innerHTML=badKeys.length
+    ? `⚠ ${badKeys.length} Route(n) gestört: ${badKeys.join(', ')}`
+    : '✓ alle überwachten Routen OK';
+  document.getElementById('rtable').innerHTML=Object.entries(r).map(([k,v])=>
+    `<div class="rt-item ${v.ok?'ok':'bad'}">${v.ok?'●':'✗'} <b>${v.code}</b> <span class="lab">${v.label}</span></div>`).join('');
+}
+
+/* ─── Tabs ─── */
+function showTab(t){
+  document.getElementById('view-m').classList.toggle('hidden',t!=='m');
+  document.getElementById('view-t').classList.toggle('hidden',t!=='t');
+  document.getElementById('view-l').classList.toggle('hidden',t!=='l');
+  document.getElementById('tab-m').classList.toggle('active',t==='m');
+  document.getElementById('tab-t').classList.toggle('active',t==='t');
+  document.getElementById('tab-l').classList.toggle('active',t==='l');
+}
+
+/* ─── Refresh ─── */
+async function refresh(){
+  try{
+    const r=await fetch('/fleet.json',{cache:'no-store'});
+    const j=await r.json();
+    document.getElementById('grid').innerHTML=
+      HOSTS.map(h=>card(h,j)).join('')+DEVICES.map(deviceCard).join('');
+    const f=j.fleet;
+    document.getElementById('fleet-status').innerHTML=
+      f.status==='ok'?badge('ok',`${f.hosts_up}/${f.hosts_total} UP`):badge('warn',`${f.hosts_up}/${f.hosts_total} UP`);
+    const rts=Object.values(j.routes||{}), rok=rts.filter(x=>x.ok).length;
+    document.getElementById('routes-status').innerHTML=
+      rok===rts.length?badge('ok',`Routen ${rok}/${rts.length}`):badge('down',`Routen ${rok}/${rts.length}`);
+    document.getElementById('updated').textContent='Stand: '+j.fleet.generated_at.replace('T',' ').slice(0,19)+' UTC';
+    updTopo(j);
+  }catch(e){
+    document.getElementById('updated').textContent='Fehler beim Laden: '+e;
+  }
+}
+refresh();
+setInterval(refresh, 15000);
+
+/* ─── Last (live): load_probe.tsv → charts (rca 2026-09-29) ─── */
+function lpParse(t){
+  const L=t.trim().split('\n'); if(L[0].startsWith('ts\t'))L.shift();
+  return L.map(l=>l.split('\t')).filter(c=>c.length>=13).map(c=>({
+    ts:c[0],l1:+c[1]||0,l5:+c[2]||0,l15:+c[3]||0,us:+c[4]||0,sy:+c[5]||0,
+    st:+c[7]||0,gun:+c[8]||0,conns:+c[9]||0,dbq:+c[10]||0,dbmax:+c[11]||0,
+    qh:c[12]||'',t1:c[13]||'',t2:c[14]||'',t3:c[15]||''}));
+}
+function lpDraw(id,series,thresh){
+  const cv=document.getElementById(id); if(!cv)return;
+  const dpr=window.devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;
+  cv.width=w*dpr;cv.height=h*dpr;
+  const x=cv.getContext('2d');x.scale(dpr,dpr);x.clearRect(0,0,w,h);
+  const P={l:36,r:6,t:6,b:16},iw=w-P.l-P.r,ih=h-P.t-P.b;
+  const n=series[0]?series[0].vals.length:0; if(n<2)return;
+  let max=thresh||0; for(const s of series)for(const v of s.vals)if(v>max)max=v;
+  max*=1.15; const X=i=>P.l+iw*i/(n-1), Y=v=>P.t+ih*(1-Math.min(v,max)/max);
+  x.strokeStyle='#30363d';x.fillStyle='#8b949e';x.font='10px monospace';
+  for(let g=0;g<=2;g++){const gy=P.t+ih*g/2;x.beginPath();x.moveTo(P.l,gy);x.lineTo(w-P.r,gy);x.stroke();
+    x.fillText((max*(2-g)/2).toFixed(0),2,gy+3);}
+  const data=series[0].data;
+  const stepX=Math.max(1,Math.round(n/Math.max(3,Math.floor(w/90))));
+  for(let i=0;i<n;i+=stepX){x.fillText(data[i].ts.slice(0,5),X(i)-14,h-4);}
+  if(thresh){x.strokeStyle='#f8514988';x.setLineDash([4,4]);x.beginPath();
+    x.moveTo(P.l,Y(thresh));x.lineTo(w-P.r,Y(thresh));x.stroke();x.setLineDash([]);}
+  for(const s of series){
+    x.strokeStyle=s.c;x.lineWidth=1.5;if(s.d)x.setLineDash(s.d);
+    x.beginPath();
+    for(let i=0;i<n;i++){const px=X(i),py=Y(s.vals[i]);i?x.lineTo(px,py):x.moveTo(px,py);}
+    x.stroke();x.setLineDash([]);
+  }
+}
+async function lpRefresh(){
+  try{
+    const r=await fetch('/load-probe.tsv',{cache:'no-store'});
+    const d=lpParse(await r.text());
+    if(!d.length)return;
+    const last=d[d.length-1], cut=d.slice(-360); // bis 60 min
+    lpDraw('lc-load',[
+      {vals:cut.map(s=>s.l1),c:'#58a6ff',data:cut},
+      {vals:cut.map(s=>s.l5),c:'#d29922',d:[5,4],data:cut},
+      {vals:cut.map(s=>s.l15),c:'#8b949e',d:[2,4],data:cut}],4);
+    lpDraw('lc-cpu',[
+      {vals:cut.map(s=>s.us),c:'#58a6ff',data:cut},
+      {vals:cut.map(s=>s.sy),c:'#ffa657',data:cut},
+      {vals:cut.map(s=>s.gun),c:'#3fb950',data:cut},
+      {vals:cut.map(s=>s.st),c:'#f778ba',data:cut}],100);
+    lpDraw('lc-db',[
+      {vals:cut.map(s=>s.conns),c:'#58a6ff',data:cut},
+      {vals:cut.map(s=>s.dbq),c:'#ffa657',data:cut},
+      {vals:cut.map(s=>s.dbmax),c:'#f85149',data:cut}],0);
+    document.getElementById('lc-status').innerHTML=
+      '<div class="row"><span class="k">letzte messung</span><span class="v">'+last.ts+' Uhr</span></div>'+
+      '<div class="row"><span class="k">load 1/5/15</span><span class="v'+(last.l1>4?' bad':'')+'">'+last.l1+' / '+last.l5+' / '+last.l15+'</span></div>'+
+      '<div class="row"><span class="k">gunicorn / conns / dbq</span><span class="v">'+last.gun+'% / '+last.conns+' / '+last.dbq+'</span></div>'+
+      '<div class="row"><span class="k">top prozesse</span><span class="v">'+[last.t1,last.t2,last.t3].filter(Boolean).join(' · ')+'</span></div>'+
+      (last.qh?'<div class="row"><span class="k">längste db-query</span><span class="v" style="font-size:11px">'+last.qh+'</span></div>':'');
+  }catch(e){document.getElementById('lc-status').innerHTML='<div class="row"><span class="v bad">probe-log nicht lesbar: '+e.message+'</span></div>';}
+}
+lpRefresh(); setInterval(lpRefresh, 10000);
+</script>
+</body>
+</html>

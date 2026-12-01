@@ -1,0 +1,14 @@
+[Unit]
+Description=UniIOAI Proxy Service
+After=network.target
+
+[Service]
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/home/ubuntu/code/llmapi
+ExecStart=/home/ubuntu/code/llmapi/.venv/bin/python /home/ubuntu/code/llmapi/.venv/bin/uniioai-proxy --port 8124
+RestartSec=5
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
