@@ -159,6 +159,53 @@ pre code { background: none; padding: 0; font-size: 13px; }
 .sb-footer-link { font-size: 11px; color: var(--text-4); white-space: nowrap; }
 .sb-footer-link a { color: var(--text-4); text-decoration: none; transition: color .12s; }
 .sb-footer-link a:hover { color: var(--text-2); }
+
+/* Sidebar-Backdrop (mobil): Dim-Overlay hinter dem Drawer */
+.sb-backdrop { display: none; }
+
+/* ═══ MOBILE (Smartphone) ═══ */
+/* Sidebar = Overlay-Drawer (eigene Schaltfläche toggelt), Content volle
+   Breite, Topbar/Composer kompakt. Breakpoint 700px — Phones + schmale
+   Split-Views. Touch-Targets ≥ 40px (WCAG 2.5.5). */
+@media (max-width: 700px) {
+  .sidebar {
+    position: fixed; left: 0; top: 0; bottom: 0; z-index: 60;
+    width: min(300px, 85vw); min-width: 0;
+    box-shadow: 8px 0 24px rgba(0,0,0,.5);
+    transition: transform .22s ease;
+  }
+  .sidebar.collapsed { margin-left: 0; transform: translateX(-100%); pointer-events: none; }
+  .sb-backdrop {
+    display: block; position: fixed; inset: 0; z-index: 55;
+    background: rgba(0,0,0,.5); border: none; padding: 0;
+  }
+
+  .topbar { padding: 6px 8px; gap: 6px; }
+  .tb-session { display: none; }            /* cwd/uptime-Pills — Platz */
+  .tb-user-name { max-width: 90px; overflow: hidden; text-overflow: ellipsis; }
+  .tb-model { max-width: 130px; overflow: hidden; text-overflow: ellipsis; font-size: 11.5px; }
+  .tb-btn { padding: 9px; }                  /* ≥ 40px Touch-Target */
+  .tb-agent { font-size: 12px; padding: 7px 10px; }
+
+  .content { padding: 10px 10px 16px; }
+  .entries { max-width: 100%; }
+
+  /* iOS zoomt bei font-size < 16px in Inputs — Composer-Fokus würde
+     den Viewport skalieren. 16px ist die Schwelle. */
+  .input-bar textarea { font-size: 16px; }
+  .input-bar { padding: 6px 8px; }
+
+  .stats-footer { padding: 4px 10px; gap: 10px; font-size: 10px; }
+
+  /* Modals/Picker volle Höhe statt fixer Desktop-Breite */
+  .model-picker, .settings-panel, .file-explorer, .skills-browser, .rn-panel, .sc-panel {
+    width: 100vw; max-width: 100vw;
+    height: 100dvh; max-height: 100dvh;
+    border-radius: 0; border-left: none; border-right: none;
+  }
+  .overlay, .model-picker-overlay, .rn-overlay { padding-top: 0; align-items: stretch; }
+}
+
 .sb-settings-btn {
   background: none; border: none; color: var(--text-4); cursor: pointer;
   padding: 5px; border-radius: var(--radius-sm); display: flex; align-items: center;

@@ -70,7 +70,9 @@ export function Sidebar({ open, onToggle, connected, sessionAlive, sessionId, on
   ]
 
   return (
-    <aside className={`sidebar ${open ? '' : 'collapsed'}`}>
+    <>
+      {open && <div className="sb-backdrop" onClick={onToggle} aria-hidden="true" />}
+      <aside className={`sidebar ${open ? '' : 'collapsed'}`}>
       <div className="sb-header">
         <div className="sb-brand">
           <div className="sb-logo">π</div>
@@ -150,6 +152,7 @@ export function Sidebar({ open, onToggle, connected, sessionAlive, sessionId, on
         <span className="sb-footer-link"><a href="https://skale.dev" target="_blank" rel="noopener">by skale.dev</a></span>
       </div>
     </aside>
+    </>
   )
 }
 

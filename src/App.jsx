@@ -71,7 +71,13 @@ export default function App() {
 
   const { entries, current, steerQueue, streaming, connected, sessionAlive, sessionAgent, sessionModel, sessionId, sessionCwd, sessionCwdShort, sessionStartedAt, sessionStats, thinkingLevel, isCompacting, autoCompactionEnabled, limitWait, quota, pendingAsks, sendPrompt, sendSteer, abortAgent, startNewChat, dispatch } = useAgentEvents(authed)
   const { attachments, addFiles, remove: removeAttachment, clear: clearAttachments, buildPayload } = useAttachments()
-  const [sidebarOpen, setSidebarOpen] = useState(true)
+  // Mobil (≤700px) startet die Sidebar ZU — der Drawer würde sonst den Chat
+  // verdecken. Desktop bleibt beim heutigen Verhalten (offen).
+  const isMobile = () => window.matchMedia('(max-width: 700px)').matches
+  const [sidebarOpen, setSidebarOpen] = useState(() => !isMobile())
+  // Drawer-Nutzung auf Mobil: Session-Wechsel/Neu schließen ihn,
+  // damit die Nachricht sichtbar ist, die der Nutzer gerade gewählt hat.
+  const closeMobileSidebar = useCallback(() => { if (isMobile()) setSidebarOpen(false) }, [])
   // Work-Details-Modus (Issue work-details-folding): standard = heutiges
   // Verhalten; persistiert per localStorage. Scroll-Distanz beim Wechsel
   // bewahren — Compact↔Verbose ändert massiv Höhen (wie Reveal-Older).
@@ -464,6 +470,7 @@ export default function App() {
     })
     setVisibleCount(PAGE_SIZE) // Lazy-Render: Fenster zurücksetzen
     setSessionRefresh(n => n + 1)
+    closeMobileSidebar()
   }
 
   // Tab-Restore (pi-web #887): nachdem der Server die Live-Session gepusht
@@ -496,6 +503,7 @@ export default function App() {
     await startNewChat()
     setVisibleCount(PAGE_SIZE) // Lazy-Render: Fenster zurücksetzen
     setSessionRefresh(n => n + 1)
+    closeMobileSidebar()
   }
 
   // Switching agents starts a new chat — the persona binds at session build.
