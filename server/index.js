@@ -11,7 +11,7 @@ import { authEnabled, verifyCredentials, issueSession, revokeSession, revokeAllS
 import { registerUser, verifyRegistration, resendVerification, requestReset, consumeReset, maybeSendWelcome, registrationMode, listRegisteredUsers, setRegisteredQuota, deactivateRegisteredUser, inviteCodeUsage, peekRegistrationBudget } from './email-auth.js'
 import { widgetKeyEntry, originAllowed, noteMintAttempt, mintWidgetToken, getWidgetSecret, widgetQuotaAvailable, verifyWidgetToken, frameAncestorsFor } from './widget-auth.js'
 import { consumeQuota, peekQuota } from './quota.js'
-import { getOrCreateSession, disposeSession, prompt, abort, setModel, setThinkingLevel, getThinkingInfo, compactSession, abortCompaction, setAutoCompaction, listSessions, switchToSession, renameSession, deleteSession, resumeWidgetVisitor, getAvailableModels, getCommands, getSessionInfo, getSessionStats, getSessionHistory, newSession, workspaceCwd, getForkTargets, forkSession, scopedUser, widgetVisitorStatus, prepareWidgetContext, composeWidgetPrompt, resolveAsk, migrateLegacyWorkspace, VISITOR_RE } from './pi-session.js'
+import { getOrCreateSession, disposeSession, prompt, abort, setModel, setThinkingLevel, getThinkingInfo, compactSession, abortCompaction, setAutoCompaction, listSessions, switchToSession, renameSession, deleteSession, resumeWidgetVisitor, getAvailableModels, getCommands, getSessionInfo, getSessionStats, getSessionHistory, newSession, workspaceCwd, getForkTargets, forkSession, scopedUser, widgetVisitorStatus, prepareWidgetContext, composeWidgetPrompt, resolveAsk, migrateLegacyWorkspace, getModelPrefs, setModelPrefs, VISITOR_RE } from './pi-session.js'
 import { listAgents } from './agents.js'
 import { sttConfigured, sttReachable, sttModel, sttStreaming, transcribe } from './stt.js'
 import { resolveBashOutputPath, readBashOutput } from './bash-output.js'
@@ -493,6 +493,18 @@ app.post('/api/model', async (req, res) => {
     res.json({ ok: true })
   } catch (err) {
     res.status(500).json({ error: err.message })
+  }
+})
+
+// ── Model prefs (favorites + client allow-list, per User — cross-device) ──
+app.get('/api/model-prefs', (req, res) => {
+  res.json(getModelPrefs(req.user))
+})
+app.post('/api/model-prefs', (req, res) => {
+  try {
+    res.json(setModelPrefs(req.user, req.body || {}))
+  } catch (err) {
+    res.status(400).json({ error: err.message })
   }
 })
 

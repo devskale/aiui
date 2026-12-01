@@ -476,6 +476,50 @@ async function applyModelPref(u, session) {
   if (model) getBus(u).push('session_status', getSessionInfo(u)) // picker/status catch up
 }
 
+// ── Model prefs (per User, server-side — cross-device sync) ──
+// Favorites (picker order) + the client allow-list used to live ONLY in
+// localStorage — device-bound. This sidecar in the agentDir syncs them
+// across phone/desktop: same User, same prefs. The client mirrors to
+// localStorage as cache; the server copy is the source of truth.
+// Same trust stance as .aiui-model.json: the file sits OUTSIDE every cwd,
+// so the sandboxed agent can neither read nor write it.
+const MODEL_PREFS_FILE = '.aiui-models.json'
+const PREF_LIST_CAP = 500 // entries per list — a runaway client write must not bloat the file
+
+function modelPrefsPath(ctx) {
+  return path.join(ctx.agentDir, MODEL_PREFS_FILE)
+}
+
+const cleanList = (v, cap = PREF_LIST_CAP) =>
+  Array.isArray(v) ? v.filter(x => typeof x === 'string' && x.length <= 200).slice(0, cap) : []
+
+export function getModelPrefs(user) {
+  const ctx = ctxFor(user)
+  try {
+    const raw = JSON.parse(fs.readFileSync(modelPrefsPath(ctx), 'utf8'))
+    return {
+      favModels: cleanList(raw?.favModels, 100),
+      // null = "all models allowed" (the client's default); [] is a real empty list
+      allowedModels: Array.isArray(raw?.allowedModels) ? cleanList(raw.allowedModels) : null,
+    }
+  } catch { return { favModels: [], allowedModels: null } }
+}
+
+export function setModelPrefs(user, patch = {}) {
+  const ctx = ctxFor(user)
+  const next = getModelPrefs(user)
+  if ('favModels' in patch) {
+    if (patch.favModels !== null && !Array.isArray(patch.favModels)) throw new Error('favModels must be an array or null')
+    next.favModels = cleanList(patch.favModels || [], 100)
+  }
+  if ('allowedModels' in patch) {
+    if (patch.allowedModels !== null && !Array.isArray(patch.allowedModels)) throw new Error('allowedModels must be an array or null')
+    next.allowedModels = patch.allowedModels === null ? null : cleanList(patch.allowedModels)
+  }
+  fs.writeFileSync(modelPrefsPath(ctx), JSON.stringify(next, null, 2))
+  return next
+}
+
 // Lazily create a user's AgentSessionRuntime (once per login) and wire the SSE
 // bus to rebind on every session replacement (new/switch/fork/import).
 export async function getOrCreateSession(user) {

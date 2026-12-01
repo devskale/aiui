@@ -15,6 +15,7 @@
 import { useSyncExternalStore, useEffect, useCallback } from 'react'
 import { apiUrl } from '../lib/api'
 import { selectModels, getAllowedModels, getFavModels } from '../lib/models'
+import { pullModelPrefs } from '../lib/prefs-sync'
 
 const EMPTY = { all: [], visible: [], imageModels: [], loading: true }
 const CACHE_PREFIX = 'aiui:models:'
@@ -57,6 +58,11 @@ async function load(user) {
     } catch {
       // keep any previously cached data; just drop out of loading
     }
+    // Server-side prefs (favorites + allow-list) are the synced truth across
+    // devices — pull AFTER the catalog fetch and let them win over the local
+    // cache (which is only a fast-boot mirror). Only for a real user:
+    // dev-open mode has user=null → localStorage stays the source.
+    if (user) await pullModelPrefs()
     recompute()
     inFlight = null
   })()

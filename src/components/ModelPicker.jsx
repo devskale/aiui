@@ -6,6 +6,7 @@ import { apiUrl } from '../lib/api'
 import { useModal } from '../hooks/useModal'
 import { useModels } from '../hooks/useModels'
 import { MODEL_RENDER_CAP, withFavsFirst, isModelAllowed, setAllowedModels, getAllowedModels } from '../lib/models'
+import { pushModelPrefs } from '../lib/prefs-sync'
 import { RefreshCw, Plus } from 'lucide-react'
 
 export function ModelPicker({ activeModel, onSelect, onClose, onOpenSettings }) {
@@ -35,7 +36,7 @@ export function ModelPicker({ activeModel, onSelect, onClose, onOpenSettings }) 
     : []
   const enableModel = (m) => {
     const next = allowed ? [...allowed, m] : [m]
-    setAllowedModels(next); setAllowedState(next); refresh()
+    setAllowedModels(next); setAllowedState(next); refresh(); pushModelPrefs()
   }
 
   const handleSelect = (model) => {

@@ -19,6 +19,7 @@ import {
   toggleModelInList, toggleProviderInList,
   setFavModels, toggleFav,
 } from '../lib/models'
+import { pushModelPrefs } from '../lib/prefs-sync'
 
 export function SettingsPanel({ onClose, workDetails = 'standard', onWorkDetailsChange }) {
   const panelRef = useRef(null)
@@ -33,11 +34,11 @@ export function SettingsPanel({ onClose, workDetails = 'standard', onWorkDetails
 
   const toggleAllowed = (modelId) => {
     const next = toggleModelInList(modelId, allowed, allFlat)
-    setAllowed(next); setAllowedModels(next); refresh()
+    setAllowed(next); setAllowedModels(next); refresh(); pushModelPrefs()
   }
   const toggleAllowedProvider = (provider, ids) => {
     const next = toggleProviderInList(provider, ids, allowed, allFlat)
-    setAllowed(next); setAllowedModels(next); refresh()
+    setAllowed(next); setAllowedModels(next); refresh(); pushModelPrefs()
   }
   const toggleExpand = (provider) => {
     setExpanded(prev => {
@@ -95,7 +96,7 @@ export function SettingsPanel({ onClose, workDetails = 'standard', onWorkDetails
                   <button
                     key={m}
                     className="sp-fav-add"
-                    onClick={() => { setFavModels(toggleFav(m, favModels)); setFavSearch(''); refresh() }}
+                    onClick={() => { setFavModels(toggleFav(m, favModels)); setFavSearch(''); refresh(); pushModelPrefs() }}
                   >
                     + {m}
                   </button>
@@ -107,7 +108,7 @@ export function SettingsPanel({ onClose, workDetails = 'standard', onWorkDetails
                 {favModels.map(m => (
                   <span key={m} className="sp-fav-chip">
                     <span className="sp-fav-star">★</span>{m}
-                    <button className="sp-fav-remove" onClick={() => { setFavModels(toggleFav(m, favModels)); refresh() }} title="Remove">×</button>
+                    <button className="sp-fav-remove" onClick={() => { setFavModels(toggleFav(m, favModels)); refresh(); pushModelPrefs() }} title="Remove">×</button>
                   </span>
                 ))}
               </div>
