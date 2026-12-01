@@ -10,6 +10,24 @@ The latest version is shown in the UI under `#/releases`.
 
 ### Added
 
+- **Mobile-Layout für Smartphones (≤700px)** — Sidebar wird zum Overlay-
+  Drawer (Backdrop, startet zugeklappt, Session-Wechsel/Neu schließen ihn),
+  Topbar kompakt (cwd/uptime-Pills aus, Model-Name gekürzt, ≥40px
+  Touch-Targets), Modals/Picker volle Höhe, Composer-Textarea 16px (iOS
+  verhindert sonst Zoom-on-Focus). Desktop unverändert.
+
+- **Server-seitige Model-Prefs (`/api/model-prefs`)** — Favoriten und die
+  clientseitige Allow-List waren localStorage-only (gerätegebunden). Jetzt
+  liegt der Stand der Wahrheit im agentDir (`.aiui-models.json`, außerhalb
+  jedes cwd), der Client spiegelt nach localStorage und pusht nach jedem
+  Write (SettingsPanel, ModelPicker), beim Load zieht er den Serverstand
+  (Server gewinnt). Gleiche Geräte-übergreifende Prefs für Handy + Web.
+
+- **Infra-Agent** — `agents/infra/`: Homelab-Wächter mit Snapshot des
+  configs-Repos als carried Skill (`skills/infra-knowledge/references/`,
+  Allowlist + Secret-Scan + Manifest, Sync per
+  `scripts/sync-infra-knowledge.sh`). Model-Pin: deepseek-v4-vision-exp.
+
 - **Host-Actions (ADR-0006 Phase 2 nachgeholt)** — ein Widget-Key kann
   vom Host freigegebene Aktionen deklarieren
   (`hostActions: [{ name, description }]`, Provision-Skript
@@ -48,6 +66,10 @@ The latest version is shown in the UI under `#/releases`.
      Bridge). Unaufgelöste `#tags` bleiben einfach stehen.
 
 ### Changed
+
+- **Default-Model → `tu@deepseek-v4-vision-exp-284b`** (Reasoning + Vision,
+  393k ctx) für neu geseedete agentDirs; Bestands-Dirs auf lubu werden per
+  Migration nachgezogen (nur exakte Alt-Default-Treffer).
 
 - **Cache-Keeper gepinnt statt gebaut (pi-pocket-Steal, SDK-Aufholjagd)** —
   die Recherche zeigte: pockets Prompt-Cache-Keeper ist inzwischen **SDK-

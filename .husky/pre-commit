@@ -19,9 +19,11 @@ if git diff --cached -U0 | grep -En "$SECRET_RE"; then
 fi
 
 # Spaced-FN-Lint: Agent-Prompts/-Skills dürfen kein "FN 123456 f"-Format
-# (Ziffern + Leerzeichen + Buchstabe) lehren — das Beispiel kopiert das
-# Modell 1:1 in Antworten und bricht FN-Erwartungen (gelaufene Bug-Klasse).
-if grep -rEn '[0-9]{5,6} [a-z]\b' agents/ 2>/dev/null; then
+# (Ziffern + Leerzeichen + EINZELNER Buchstabe als eigenes Token) lehren —
+# das Beispiel kopiert das Modell 1:1 in Antworten und bracht FN-Erwartungen
+# (gelaufene Bug-Klasse). -P + \p{Ll} + Folgechar-Check: trifft "207 i"/
+# "207 i.", aber NICHT deutsche Wörter nach Zahlen ("id_ed25519 für amd").
+if grep -rPn '[0-9]{5,6} \p{Ll}(\s|$|[,.;:)])' agents/ 2>/dev/null; then
   echo "pre-commit: spaced FN in agents/ gefunden — Format ist '475207i', nie '475207 i'." >&2
   exit 1
 fi

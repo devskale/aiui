@@ -165,6 +165,12 @@ file entitlement — seeded via `default-user-settings.json` (`extensions`
 array, paths relative to the agentDir), backfilled for existing users by
 `scripts/enable-baseline-extensions.js` (run by deploy.sh).
 
+**Infra-Agent knowledge sync:** `agents/infra/skills/infra-knowledge/references/`
+is a CURATED snapshot of the configs repo (github.com/devskale/configs),
+regenerated on ubugrill via `scripts/sync-infra-knowledge.sh` (allowlist +
+secret-scan + `_MANIFEST.md` with source commit + date). After configs
+changes: run the sync, commit, deploy.
+
 ### Request → response flow
 
 1. `InputBar` → `POST /api/prompt { text, attachments }`
@@ -266,6 +272,7 @@ in the Node process outside the sandbox.
 | POST | `/api/ask/answer` | req | answer a parked ask-tool question (choice cards) |
 | GET  | `/api/models` | req | per-user model catalog (hybrid keys) |
 | POST | `/api/model` | req | set session model |
+| GET/POST | `/api/model-prefs` | req | per-User favorites + client allow-list (agentDir sidecar — cross-device sync; localStorage is a cache) |
 | GET/POST | `/api/thinking-level` | req | get/set thinking level |
 | GET  | `/api/commands` | req | skills/prompts/extensions (the user's ENABLED set) |
 | GET  | `/api/agents` | req | Agent catalog + STT availability (ADR-0004) |
